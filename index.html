@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinic Queue & Appointment Manager</title>
+    <style>
+        :root {
+            --primary: #0077b6;
+            --secondary: #00b4d8;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+            --danger: #e63946;
+            --warning: #fca311;
+            --success: #2a9d8f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f3f5;
+            color: var(--dark);
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--secondary);
+        }
+
+        .btn-call {
+            background-color: var(--success);
+            margin-bottom: 15px;
+        }
+
+        .btn-call:hover {
+            background-color: #38b000;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        .badge {
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+        }
+
+        .priority-1 { background-color: var(--danger); } /* Urgent */
+        .priority-2 { background-color: var(--warning); } /* Medium */
+        .priority-3 { background-color: var(--primary); } /* Routine */
+
+        .btn-action {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            width: auto;
+        }
+
+        .active-call-display {
+            background-color: #e2f0d9;
+            border: 2px dashed var(--success);
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #274c13;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Clinic Appointment & Queue Management Dashboard</h1>
+    </header>
+
+    <div class="container">
+        <!-- LEFT COLUMN: Forms & Screen Controls -->
+        <div>
+            <!-- Book Appointment Card -->
+            <div class="card" style="margin-bottom: 25px;">
+                <h2>Schedule Appointment</h2>
+                <form id="appointmentForm">
+                    <div class="form-group">
+                        <label>Patient ID</label>
+                        <input type="text" id="patientId" placeholder="e.g. P101" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="patientName" placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="number" id="patientAge" min="1" max="120" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Triage / Severity</label>
+                        <select id="patientPriority">
+                            <option value="1">1 - Emergency / Urgent</option>
+                            <option value="2">2 - Medium Severity</option>
+                            <option value="3">3 - Routine Checkup</option>
+                        </select>
+                    </div>
+                    <button type="submit">Book Appointment</button>
+                </form>
+            </div>
+
+            <!-- Doctor Call Desk -->
+            <div class="card">
+                <h2>Doctor's Calling Desk</h2>
+                <div class="active-call-display" id="callingDisplay">
+                    No active patient called
+                </div>
+                <button class="btn-call" onclick="callNextPatient()">Call Next Patient</button>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Real-time Lists -->
+        <div>
+            <!-- Queue List -->
+            <div class="card" style="margin-bottom: 25px;">
+                <h2>Active Clinic Queue (Triage Sorted)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="queueTableBody">
+                        <!-- Dynamic content filled by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Booking list -->
+            <div class="card">
+                <h2>Upcoming Appointments</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Age</th>
+                            <th>Severity</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentTableBody">
+                        <!-- Dynamic content filled by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let appointments = [
+            { id: "P101", name: "Alice Smith", age: 29, priority: 3 },
+            { id: "P102", name: "Bob Jones", age: 67, priority: 1 },
+            { id: "P103", name: "Charlie Brown", age: 45, priority: 2 }
+        ];
+        let activeQueue = [];
+
+        // Save and Load from localStorage to persist data like database
+        function saveData() {
+            localStorage.setItem('appointments', JSON.stringify(appointments));
+            localStorage.setItem('activeQueue', JSON.stringify(activeQueue));
+        }
+
+        function loadData() {
+            const savedAppts = localStorage.getItem('appointments');
+            const savedQueue = localStorage.getItem('activeQueue');
+            if(savedAppts) appointments = JSON.parse(savedAppts);
+            if(savedQueue) activeQueue = JSON.parse(savedQueue);
+            updateUI();
+        }
+
+        // Render functions
+        function updateUI() {
+            renderAppointments();
+            renderQueue();
+            saveData();
+        }
+
+        function renderAppointments() {
+            const tbody = document.getElementById('appointmentTableBody');
+            tbody.innerHTML = '';
+            
+            appointments.forEach(appt => {
+                const priorityLabels = ["Urgent", "Medium", "Routine"];
+                const priorityClass = `priority-${appt.priority}`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><b>${appt.id}</b></td>
+                        <td>${appt.name}</td>
+                        <td>${appt.age}</td>
+                        <td><span class="badge ${priorityClass}">${priorityLabels[appt.priority - 1]}</span></td>
+                        <td><button class="btn-action" onclick="checkIn('${appt.id}')">Check In</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderQueue() {
+            const tbody = document.getElementById('queueTableBody');
+            tbody.innerHTML = '';
+
+            if(activeQueue.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No patients waiting.</td></tr>';
+                return;
+            }
+
+            // Priority Queue Logic: sort activeQueue by priority value (1=highest, then 2, then 3)
+            activeQueue.sort((a, b) => a.priority - b.priority);
+
+            activeQueue.forEach((patient, index) => {
+                const priorityLabels = ["Urgent", "Medium", "Routine"];
+                const priorityClass = `priority-${patient.priority}`;
+                tbody.innerHTML += `
+                    <tr>
+                        <td><b>${patient.id}</b></td>
+                        <td>${patient.name}</td>
+                        <td><span class="badge ${priorityClass}">${priorityLabels[patient.priority - 1]}</span></td>
+                        <td><span style="color: var(--success); font-weight: bold;">Waiting (#${index+1})</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Event Listeners & Functions
+        document.getElementById('appointmentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('patientId').value;
+            const name = document.getElementById('patientName').value;
+            const age = parseInt(document.getElementById('patientAge').value);
+            const priority = parseInt(document.getElementById('patientPriority').value);
+
+            appointments.push({ id, name, age, priority });
+            document.getElementById('appointmentForm').reset();
+            updateUI();
+        });
+
+        function checkIn(id) {
+            const index = appointments.findIndex(appt => appt.id === id);
+            if(index !== -1) {
+                const checkedInPatient = appointments.splice(index, 1)[0];
+                activeQueue.push(checkedInPatient);
+                updateUI();
+            }
+        }
+
+        function callNextPatient() {
+            if(activeQueue.length > 0) {
+                // Remove first patient from the priority-sorted list
+                activeQueue.sort((a, b) => a.priority - b.priority);
+                const nextPatient = activeQueue.shift();
+                
+                document.getElementById('callingDisplay').innerText = `🔊 ${nextPatient.name} (${nextPatient.id}) to Cabin 1!`;
+                updateUI();
+            } else {
+                document.getElementById('callingDisplay').innerText = "❌ No patients left in queue!";
+            }
+        }
+
+        // Initialize App
+        loadData();
+    </script>
+</body>
+</html>
